@@ -1,0 +1,15 @@
+{
+  "name": "dingchuang",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "scripts": {
+    "build": "bun build.mjs",
+    "bake": "node scripts/bake.mjs",
+    "verify": "node scripts/bake-verify.mjs",
+    "build:pages": "bun build.mjs docs/index.html"
+  }
+}

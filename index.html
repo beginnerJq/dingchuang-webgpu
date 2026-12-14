@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="杭州余杭 · 鼎创财富中心实时三维园区与国际会议中心"><title>鼎创财富中心 · 杭州余杭</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{overflow:hidden;margin:0;height:100%;background:#263b43;font:14px -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color:white}
+canvas{position:fixed;inset:0;touch-action:none;display:block;cursor:grab}canvas:active{cursor:grabbing}
+#hud{position:absolute;inset:0;pointer-events:none;user-select:none;background:linear-gradient(168deg,#09192375 0%,transparent 30%),linear-gradient(0deg,#06162078,transparent 19%),linear-gradient(212deg,#13232f51,transparent 23%)}
+button{border:none;background:none;color:inherit;cursor:pointer;font:inherit;transition:background .18s,color .18s;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:0 14px;height:40px;border-radius:24px;letter-spacing:.4px}
+button:hover{background:#ffffff22}button:focus-visible{outline:2px solid white;outline-offset:3px}
+[aria-pressed="true"],[aria-pressed="true"]:hover{color:#142e37;background:#f8f9f5}
+svg{stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px;flex:none}
+header{position:absolute;top:36px;left:40px;text-shadow:0 2px 14px #0e263a85}
+.location{font-size:13px;letter-spacing:3px;display:flex;align-items:center;gap:11px;font-weight:500}
+.location i{width:24px;height:1px;background:#fff9}
+h1{font-size:clamp(28px,2.6vw,44px);font-weight:590;margin:9px 0 8px;letter-spacing:.065em;line-height:1.22}
+.address{display:flex;align-items:center;font-size:13px;letter-spacing:.6px;gap:5px;color:#fffe}.address svg{width:15px;height:15px}
+.glass{pointer-events:auto;background:#10252ec4;border:1px solid #ffffff40;backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 3px 18px #08162820,inset 0 1px #ffffff0d;display:flex;align-items:center;border-radius:40px;padding:5px;gap:3px}
+nav{position:absolute;bottom:35px;left:50%;transform:translateX(-50%)}
+nav button{padding:0 15px;font-weight:500;height:43px}
+.top{position:absolute;top:34px;right:36px;display:flex;gap:10px}
+.round{width:40px;padding:0}.top button{font-size:13px;height:36px}.top .round{width:36px}
+#orbit{position:absolute;bottom:35px;left:36px}.metric{font-feature-settings:"tnum";font-size:11px;letter-spacing:1.1px;display:flex;align-items:center;gap:8px;color:#fff;text-shadow:0 1px 4px #0007}
+#sys{position:absolute;right:36px;bottom:45px;text-align:right}#sys b{font-weight:550}.light{background:#95efc0;border-radius:50%;width:6px;height:6px;box-shadow:0 0 6px #9dffce80}
+#compass{position:absolute;right:37px;bottom:88px;display:flex;align-items:center;flex-direction:column;font-size:11px;text-shadow:0 1px 3px #0007;font-weight:600}
+#compass svg{height:38px;width:38px;filter:drop-shadow(0 2px 4px #18272f75)}
+#notice{position:absolute;bottom:8px;left:38px;font-size:10px;color:#fffc;text-shadow:0 1px 3px #071118;letter-spacing:.2px}
+#details{pointer-events:auto;position:absolute;top:96px;right:36px;background:#10232ef5;width:min(355px,calc(100vw - 32px));padding:24px;border:1px solid #fff3;border-radius:22px;max-height:calc(100% - 170px);overflow:auto;box-shadow:0 8px 60px #0012}
+#details p{line-height:1.75;font-size:13px;color:#d5e3e8}#details h2{margin:0;font-size:19px;font-weight:550}#details a{color:#b8e3e3}#details hr{border:none;border-top:1px solid #ffffff2b;margin:17px 0}
+#details footer{display:flex;justify-content:space-between;align-items:center;gap:5px}
+#details button{height:34px;padding:0 10px;font-size:13px;border:1px solid #fff4}
+#legend{position:absolute;inset:0;overflow:hidden}#legend span{position:absolute;top:0;left:0;display:block;font-size:12px;letter-spacing:1px;white-space:nowrap;padding:5px 10px;border:1px solid #fff6;background:#142733c7;border-radius:18px;box-shadow:0 4px 16px #192d3f33}
+#legend span:before{content:"";position:absolute;left:50%;height:17px;bottom:-18px;width:1px;background:#fffb}
+#loader{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 20%,#416571,#162d36);z-index:5}
+#loader strong{font-size:24px;letter-spacing:5px;font-weight:500}#progress{font-size:13px;color:#ccdde2;max-width:80vw;text-align:center}#loader i{width:180px;height:2px;background:#ffffff22;overflow:hidden}#loader i:after{content:"";display:block;width:80px;height:100%;background:#b5e5df;animation:load 1.6s infinite ease-in-out}@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(230%)}}
+[hidden]{display:none!important}
+@media(max-width:1180px){nav button{padding:0 12px}#sys{bottom:106px}#compass{bottom:139px}#orbit{bottom:99px}.top, #details{right:20px}header,#orbit,#notice{left:22px}header,.top{top:23px}}
+@media(max-width:830px){header{top:23px;left:17px}.location{font-size:10px;gap:6px}.location i{width:14px}h1{font-size:23px;margin:7px 0}.address{font-size:11px}.top{top:18px;right:14px;gap:5px;flex-direction:column;align-items:flex-end}.top button{padding:0;width:31px;height:31px}.top .round{width:31px}.top span{display:none}nav{width:calc(100% - 16px);justify-content:space-between;max-width:500px;bottom:31px}nav button{height:45px;gap:4px;flex:1;padding:0 2px;flex-direction:column;font-size:10px;letter-spacing:0;border-radius:23px}nav svg{width:16px;height:16px}#orbit{left:16px;bottom:99px}#orbit button{font-size:12px;height:31px;padding:0 10px}#notice{font-size:8px;left:14px}#sys{right:17px;bottom:111px;font-size:9px}#compass{right:16px}#details{top:120px;right:16px;max-height:calc(100% - 215px)}}
+@media(max-width:400px){nav button{padding:0 1px;font-size:10px}#caption{max-width:190px}.top{right:8px}.top button,.top .round{width:28px;height:28px}#notice{font-size:7px}}
+@media(max-width:360px){nav button{font-size:9px}.top{top:12px}.location{letter-spacing:1px}}
+#details footer{flex-wrap:wrap}#details footer button{padding:0 9px}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="鼎创财富中心三维场景"></canvas>
+<div id="hud">
+<div id="legend" hidden></div>
+<header><div class="location">杭州<i></i>余杭 · 未来科技城</div><h1>鼎创财富中心</h1><div class="address"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span id="caption">仓前街道 · 良睦路 1166 号</span></div></header>
+<div class="top">
+<div class="glass"><button id="day" title="晴日" aria-label="晴日" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg><span>晴日</span></button>
+<button id="cloud" title="阴天" aria-label="阴天" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 18a4.4 4.4 0 1 1 .3-8.8 6.3 6.3 0 0 1 12 1.7A3.6 3.6 0 0 1 18 18Z"/></svg><span>阴天</span></button>
+<button id="dusk" title="暮色" aria-label="暮色" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 17h18M6 21h12M7 14a5 5 0 0 1 10 0M12 3v3M4 6l2 2m14-2-2 2M2 13h2m16 0h2"/></svg><span>暮色</span></button></div>
+<div class="glass"><button class="round" title="位置标注" aria-label="位置标注" id="tags"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg></button><button class="round" title="画质、视角与资料" aria-label="画质、视角与资料" id="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5m0-9v.4"/></svg></button></div>
+</div>
+<div class="glass" id="orbit"><button id="play"><svg viewBox="0 0 24 24"><path d="M8 7a10 6 0 1 0 8 0M8 3v5l-5-1M12 10v4"/></svg><span>环绕飞行</span></button></div>
+<nav class="glass" aria-label="选择视角">
+<button><svg viewBox="0 0 24 24"><path d="m2 9 10-6 10 6-10 6zM2 14l10 6 10-6"/></svg>园区全景</button>
+<button><svg viewBox="0 0 24 24"><path d="M3 21V5l9-2v18m0-13 9-2v15M1 21h22M7 8v1m0 4v1m9-3v1m0 4v1"/></svg>良睦路</button>
+<button><svg viewBox="0 0 24 24"><path d="M5 14V5h14v9M9 14V9h6v5M3 17q2 2 4 0t5 0 5 0 4 0M3 21h18"/></svg>中央庭院</button>
+<button><svg viewBox="0 0 24 24"><path d="M9 3 4 10h2l-4 6h14l-4-6h2zM9 16v5m10-15-3 5 5 5h-3m0 0v5"/></svg>闲林港</button>
+<button><svg viewBox="0 0 24 24"><path d="M2 21v-9h6v9M8 21V3h8v18m0-12h6v12M2 21h20M12 7v1m0 4v1"/></svg>周边城区</button>
+<button title="B1 幢 12 楼北望" aria-label="会议中心"><svg viewBox="0 0 24 24"><path d="M2 12 12 6 22 12 19 18H5ZM2 12h20M3 21h18M10 18v-2h4v2"/></svg>会议中心</button>
+</nav>
+<div id="compass"><div id="needle"><svg viewBox="0 0 40 40"><path fill="#fff" stroke="none" d="M20 1 27 22 20 19 13 22Z"/><path fill="#ffffff66" stroke="none" d="M20 39 27 22 20 19 13 22Z"/></svg></div>北</div>
+<div id="sys" class="metric"><i class="light"></i><b id="backend"></b><b id="rate"></b></div>
+<div id="notice">© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles · Mapzen</div>
+<aside id="details" hidden><h2>探索园区</h2><p>拖动旋转，滚轮缩放，右键拖动平移。触屏可用双指缩放和平移。数字键 1–6 切换视角，选「会议中心」并切换「阴天」可查看照片机位。按 R 对比高清屏幕反射，G 对比间接光，H 隐藏或恢复界面，空格控制环绕。</p>
+<hr><p>浙江省杭州市余杭区仓前街道良睦路 1166 号</p>
+<p>依据<a href="https://cenyus.com/case/331" target="_blank" rel="noopener">项目资料</a>及本地外轮廓重建。路网和水系取自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>，地形取自 Mapzen。会议中心依现场照片校准。部分楼高、绿化、材质与车流为模拟，仅供视觉展示。</p>
+<hr><footer><button id="inspectPool">池底焦散</button><button id="inspectSun">夕阳逆光</button></footer><footer style="margin-top:8px;justify-content:flex-start"><button id="reflections" aria-pressed="true">屏幕反射已开</button><button id="indirect" aria-pressed="true">间接光已开</button></footer><p id="stats"></p><footer><button id="quality"></button><button id="screen">全屏</button><button id="capture">保存画面</button></footer></aside>
+</div>
+<div id="loader"><strong>鼎创财富中心</strong><i></i><div id="progress">正在准备三维场景…</div></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
