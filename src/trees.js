@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import {billboarding} from 'three/tsl'
 
 const V = THREE.Vector3, TAU = Math.PI * 2
 const up = new V(0, 1, 0)
@@ -286,6 +287,22 @@ function background(wood, leaves, rng, low) {
   spray(leaves, new V(-.30, .84, 0), new V(1, .09, 0).normalize(), 1.67, .61, .59, center, 1.04)
 }
 
+// A distant tree uses three crossed cards. The card geometry keeps the
+// background cheap while the material rotates the whole crown toward the
+// camera, avoiding the fixed-angle billboard look during orbiting views.
+function impostorGeometry() {
+  const g = new THREE.BufferGeometry()
+  const positions=[],normals=[],uvs=[],indices=[]
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI/3,tangent=new V(Math.cos(a),0,Math.sin(a)),normal=new V(-Math.sin(a),0,Math.cos(a)),base=positions.length/3
+    for(const [side,y,u,v] of [[-.5,0,0,0],[.5,0,1,0],[.5,1,1,1],[-.5,1,0,1]]){
+      const p=tangent.clone().multiplyScalar(side);positions.push(p.x,y,p.z);normals.push(normal.x,normal.y,normal.z);uvs.push(u,v)
+    }
+    indices.push(base,base+1,base+2,base,base+2,base+3)
+  }
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeBoundingBox();return g
+}
+
 const palettes = {
   street: [0x75974c, 0x86a14c, 0x6d9146, 0x91a653, 0x769248, 0x709450],
   park: [0x658549, 0x95a74b, 0x7b9942, 0x6d9556, 0xadac4a, 0x567a42, 0x788e3f, 0xc79943],
@@ -297,6 +314,7 @@ const palettes = {
 function compile(type, variant, low) {
   const rng = generator(37129 + variant * 32801 + type.charCodeAt(0))
   const wood = new Buffer(), leaves = new Buffer()
+  if(type==='far')return {crown:impostorGeometry(),stem:null,impostor:true}
   if (forms[type]) broadleaf(wood, leaves, rng, type, low)
   else if (type === 'shrub') shrub(leaves, rng, low)
   else if (type === 'pine') pine(wood, leaves, rng, low)
@@ -339,6 +357,7 @@ function leafMaterial(distant, clock) {
     map: leafSpray(distant), vertexColors: true, side: THREE.DoubleSide, alphaTest: .33
   })
   mat.normalNode = THREE.TSL.normalViewGeometry
+  if(distant)mat.vertexNode=billboarding({horizontal:true,vertical:false,horizontalRotation:true})
   if (!distant) {
     mat.setupLightingModel = () => new CrownLighting()
     // positionLocal already includes instance rotation, scale and translation.

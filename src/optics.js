@@ -1,32 +1,58 @@
 // Solar mapping and highlight roll-off adapted for this scene from tokyo-platform
 // (Copyright 2026 norio, MIT). One output conversion, handled by RenderPipeline.
 import * as T from 'three/webgpu'
-import { isBackgroundDepth,rtt,vec2,vec3,vec4,float,mix,uniform,screenUV,screenCoordinate,texture,dot,exp,fract,smoothstep,positionWorldDirection as dir } from 'three/tsl'
+import { isBackgroundDepth,rtt,vec2,vec3,vec4,float,mix,uniform,screenUV,screenCoordinate,texture,dot,exp,fract,sin,smoothstep,positionWorldDirection as dir } from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 
 export function atmosphere(scene,day,sunset,evening,overcast){
   const direction=uniform(new T.Vector3()),angle=uniform(new T.Vector2())
   const horizon=uniform(new T.Color())
-  const skyFor=(dir,reflected=false)=>{
-    const alt=dir.y.clamp(-1,1).asin()
-    const relative=dir.z.atan(dir.x).sub(angle.x).mul(1/(2*Math.PI))
-    const disc=dir.distance(direction)
+  // Keep the panorama as a low-frequency environment detail, while the
+  // visible sky is built from the same sun direction as the scene lighting.
+  // This removes the fixed-skybox look without adding a full ray marcher.
+  const skyFor=(ray,reflected=false)=>{
+    const alt=ray.y.clamp(-1,1).asin()
+    const relative=ray.z.atan(ray.x).sub(angle.x).mul(1/(2*Math.PI))
+    const disc=ray.distance(direction)
     const warp=smoothstep(angle.y,1.55,alt).oneMinus()
-    const sky=(tex,u,h)=>texture(tex,vec2(relative.add(u),alt.sub(angle.y.sub(h).mul(warp)).mul(1/Math.PI).add(.5))).rgb
-    const sunSky=sky(day,.595,.838)
-    const lowSky=sky(sunset,.6003,.0399)
-    const twilight=lowSky.div(lowSky.oneMinus().max(.11)).mul(vec3(.42,.45,.54))
-    const zenith=sunSky.pow(1.28).mul(vec3(1.05,1.28,1.48))
-    const tint=mix(vec3(1,.91,.72),vec3(1,.48,.135),evening)
-    const halo=evening.mul(.025).add(.004).div(disc.pow(2).add(.011))
-    const corona=halo.add(smoothstep(.006,.009,disc).oneMinus().mul(24))
-    const atmosphere=mix(horizon,mix(zenith,twilight,evening),smoothstep(-.045,.29,alt))
-    const hdr=mix(atmosphere.add(tint.mul(corona)),mix(horizon,vec3(1.4,1.43,1.45),smoothstep(-.07,.25,alt)),overcast)
-    if(!reflected)return hdr
-    // Only environment radiance outside the screen. Never sample a panorama
-    // of buildings from an unrelated point in the block.
+    const pano=(tex,u,h)=>texture(tex,vec2(relative.add(u),alt.sub(angle.y.sub(h).mul(warp)).mul(1/Math.PI).add(.5))).rgb
+    const panoDay=pano(day,.595,.838)
+    const panoSunset=pano(sunset,.6003,.0399)
+    const panoSky=mix(panoDay,panoSunset,evening)
+
+    const sunHeight=direction.y.clamp(-1,1)
+    const horizonColor=mix(vec3(.62,.75,.88),vec3(.78,.81,.82),overcast)
+    const zenithColor=mix(vec3(.075,.24,.58),vec3(.45,.50,.54),overcast)
+    const duskHorizon=vec3(.93,.37,.15)
+    const duskZenith=vec3(.12,.20,.42)
+    const dayGradient=mix(horizonColor,zenithColor,smoothstep(-.12,.78,alt))
+    const duskGradient=mix(duskHorizon,duskZenith,smoothstep(-.08,.72,alt))
+    const gradient=mix(dayGradient,duskGradient,evening)
+    const horizonLift=exp(alt.mul(-8.2).max(-8)).mul(.12).mul(sunHeight.max(0))
+    const solarGlow=exp(ray.distance(direction).mul(-19)).mul(.19).mul(sunHeight.max(.08))
+    const base=gradient.add(vec3(.33,.40,.52).mul(horizonLift)).add(vec3(1,.43,.14).mul(solarGlow).mul(evening))
+
+    // Two very cheap band-limited layers give clouds a coherent silhouette.
+    // They are evaluated only for sky pixels and are reduced in dusk/overcast.
+    const cloudBand=smoothstep(-.015,.11,alt).mul(smoothstep(.72,.32,alt))
+    const drift=relative.mul(2.6).add(alt.mul(.14))
+    const broad=sin(drift.mul(14.0).add(alt.mul(8.0))).mul(.5).add(.5)
+    const detail=sin(drift.mul(39.0).sub(alt.mul(21.0))).mul(.5).add(.5)
+    const cloudDensity=smoothstep(.53,.72,broad.mul(.72).add(detail.mul(.28))).mul(cloudBand)
+    const cloudLight=mix(vec3(.66,.74,.82),vec3(1.08,1.03,.94),direction.y.max(0))
+    const cloudAmount=cloudDensity.mul(evening.mul(-.32).add(.62)).mul(overcast.mul(.38).add(.62))
+    const procedural=mix(base,base.mul(.92).add(cloudLight.mul(.24)),cloudAmount)
+    const hdr=mix(procedural,panoSky,overcast.mul(.18).add(.24))
+
+    // A small, direction-aware solar disc and halo. The post flare remains
+    // depth-tested, while this disc is part of the physically coherent sky.
+    const solarTint=mix(vec3(1,.94,.80),vec3(1,.48,.16),evening)
+    const solarDisc=smoothstep(.0051,.0082,disc).oneMinus().mul(8.5).mul(solarTint)
+    const halo=smoothstep(.008,.045,disc).oneMinus().mul(.24).mul(solarTint)
+    const sky=hdr.add(solarDisc).add(halo)
+    if(!reflected)return sky
     const ground=mix(vec3(.123,.157,.176),vec3(.045,.044,.053),evening)
-    return mix(ground,hdr.min(2.6),smoothstep(-.26,.14,dir.y))
+    return mix(ground,sky.min(2.8),smoothstep(-.26,.14,ray.y))
   }
   scene.backgroundNode=skyFor(dir)
   const update=sun=>{

@@ -19,6 +19,7 @@ import {buildParking} from './parking.js'
 import {buildCity} from './context.js'
 import {buildRoads} from './roads.js'
 import {buildTrees} from './trees.js'
+import {buildGrass} from './grass.js'
 import {buildTowers} from './towers.js'
 
 const $=s=>document.querySelector(s),canvas=$('#view'),opt=new URLSearchParams(location.search)
@@ -89,9 +90,10 @@ async function main(){
    if(x> -44&&x<63&&z< -150&&z> -156)trees.splice(i,1)
  }
  const {pool}=buildGarden(garden,trees,seed)
+ const grass=buildGrass(garden,camera,{quality,seed:seed+707})
  const life=buildLife(garden,seed)
  const river=enhanceRiver(terrain.water,sky.sample,evening,sun,hi)
- const animate=t=>{traffic.update(t);river.update(t);vegetation.update(t);gardens.update(t);life.update(t)}
+ const animate=t=>{traffic.update(t);river.update(t);grass.update(t);vegetation.update(t);gardens.update(t);life.update(t)}
  const terraces=[]
  const kit=buildTowers(buildings,terraces,seed,sky.sample,evening)
  const gardens=buildTrees(buildings,terraces,{quality,seed:seed+202})
@@ -288,7 +290,7 @@ async function main(){
  }
 
 
- const report=()=>({backend,useAO,reverse:renderer.reversedDepthBuffer,ssr:!!ssr?.strength.value,rays:!!shafts,volume:volume.stats,gi:volume.strength.value,basin:basin.stats(),pixelBudget,quality,seed,shot,spin,tween:!!tween,frames:frameNo,fps,city:stats,north,centre,parking,life,kit,trees:{count:vegetation.count+gardens.count,triangles:vegetation.triangles+gardens.triangles},vehicles:traffic.vehicles,render:{...renderer.info.render},memory:{...renderer.info.memory},size:[canvas.width,canvas.height],samples:log.slice(),position:camera.position.toArray()})
+ const report=()=>({backend,useAO,reverse:renderer.reversedDepthBuffer,ssr:!!ssr?.strength.value,rays:!!shafts,volume:volume.stats,gi:volume.strength.value,basin:basin.stats(),pixelBudget,quality,seed,shot,spin,tween:!!tween,frames:frameNo,fps,city:stats,north,centre,parking,life,kit,grass,trees:{count:vegetation.count+gardens.count,triangles:vegetation.triangles+gardens.triangles},vehicles:traffic.vehicles,render:{...renderer.info.render},memory:{...renderer.info.memory},size:[canvas.width,canvas.height],samples:log.slice(),position:camera.position.toArray()})
  const setPose=(p,t,f)=>{orbit(false);mark(-1);tween=null;camera.position.fromArray(p);controls.target.fromArray(t);camera.fov=f;camera.updateProjectionMatrix();controls.update()}
  if(opt.has('focus'))focus(opt.get('focus'))
  window.dc={report,preset,setPose,light,orbit,gi:volume.strength,focus,
